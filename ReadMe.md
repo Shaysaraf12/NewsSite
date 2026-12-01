@@ -23,7 +23,7 @@ Backend: C#, .NET Core
 
 Frontend: HTML, CSS, JavaScript
 
-Database: SQL Server (or specify your DB)
+Database: SQL Server 
 
  Live Demo
 
