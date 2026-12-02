@@ -36,7 +36,7 @@ $(document).ready(function () {
         };
 
         $.ajax({
-            url: "https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/User", 
+            url: "https://localhost:7122/api/User", 
             method: "POST",
             contentType: "application/json",
             data: JSON.stringify(user),

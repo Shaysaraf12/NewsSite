@@ -117,6 +117,11 @@ h1 {
         background-color: #c0392b; /* אדום כהה יותר בהובר */
     }
 
+    /* Inside the actions bar: same alignment as the other buttons */
+    .article-actions-bar .delete-article-btn {
+        margin-top: 0;
+    }
+
 /* תפריט עליון */
 .top-nav {
     position: sticky;

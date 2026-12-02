@@ -11,7 +11,7 @@ $(document).ready(function () {
     }
 
     $.ajax({
-        url: `https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/SavedArticles/user/${userId}`,
+        url: `https://localhost:7122/api/SavedArticles/user/${userId}`,
         method: "GET",
         success: function (articles) {
             displayArticles(articles); // פונקציה קיימת שמציגה את הכתבות
@@ -33,7 +33,7 @@ function displayArticles(articles) {
                     <h2>${article.title}</h2>
                     <p class="source"><strong>Source:</strong> ${article.source.name}</p>
                     <p>${article.description || ""}</p>
-                    <a href="${article.url}" target="_blank">לכתבה המלאה</a>
+                    <a href="${article.url}" target="_blank">Read full article</a>
                     <button class="delete-article-btn" data-article-id="${article.id}">Delete</button>
 
                 </div>
@@ -55,7 +55,7 @@ $(document).on("click", ".delete-article-btn", function () {
     }
 
     $.ajax({
-        url: `https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/SavedArticles/delete/${userId}/${articleId}`,
+        url: `https://localhost:7122/api/SavedArticles/delete/${userId}/${articleId}`,
         method: "DELETE",
         success: function () {
             alert("Article deleted.");
@@ -74,14 +74,14 @@ let allMyArticles = [];
 const userId = localStorage.getItem("userId");
 
 $.ajax({
-    url: `https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/SavedArticles/user/${userId}`,
+    url: `https://localhost:7122/api/SavedArticles/user/${userId}`,
     method: "GET",
     success: function (articles) {
         allMyArticles = articles;
         displayArticles(articles); 
     },
     error: function () {
-        alert("שגיאה בטעינת הכתבות שלך");
+        alert("Error loading your articles");
     }
 });
 

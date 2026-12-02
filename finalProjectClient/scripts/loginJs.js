@@ -20,7 +20,7 @@ $(document).ready(function () {
         };
 
         $.ajax({
-            url: "https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/User/login",
+            url: "https://localhost:7122/api/User/login",
             method: "POST",
             contentType: "application/json",
             data: JSON.stringify(user),
@@ -60,7 +60,7 @@ $(document).ready(function () {
                 };
 
                 $.ajax({
-                    url: "https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/User/Login",
+                    url: "https://localhost:7122/api/User/Login",
                     method: "POST",
                     contentType: "application/json",
                     data: JSON.stringify(userToSend),
@@ -82,7 +82,7 @@ $(document).ready(function () {
                         };
 
                         $.ajax({
-                            url: "https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/User",
+                            url: "https://localhost:7122/api/User",
                             method: "POST",
                             contentType: "application/json",
                             data: JSON.stringify(newUser),
@@ -93,7 +93,7 @@ $(document).ready(function () {
                                 window.location.href = "index.html";
                             },
                             error: function () {
-                                alert("Failed to register with Google");
+                                alert("Accunt Already Exist");
                             }
                         });
                     }

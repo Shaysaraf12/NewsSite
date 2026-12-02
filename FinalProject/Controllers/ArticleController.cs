@@ -9,11 +9,28 @@ namespace FinalProject.Controllers
     [ApiController]
     public class ArticleController : ControllerBase
     {
+        private readonly IConfiguration _config;
+
+        public ArticleController(IConfiguration config)
+        {
+            _config = config;
+        }
+
         // GET: api/<ArticleController>
+        // Main feed: only fresh articles (last "NewsSync:KeepHours" hours).
+        // Falls back to all articles if there are no fresh ones yet, so the page is never empty.
         [HttpGet]
         public IEnumerable<Article> Get()
         {
-            return Article.GetArticles();
+            List<Article> all = Article.GetArticles();
+            DateTime cutoff = DateTime.UtcNow.AddHours(-_config.GetValue("NewsSync:KeepHours", 24.0));
+
+            List<Article> fresh = all
+                .Where(a => a.PublishedAt >= cutoff)
+                .OrderByDescending(a => a.PublishedAt)
+                .ToList();
+
+            return fresh.Count > 0 ? fresh : all;
         }
         [HttpGet("search")]
         public IEnumerable<Article> SearchArticles([FromQuery] string query)
@@ -57,6 +74,21 @@ namespace FinalProject.Controllers
 
 
 
+
+        // Voice search: browser uploads the recording, server talks to OpenAI (key stays on the server)
+        [HttpPost("transcribe")]
+        public async Task<IActionResult> Transcribe(IFormFile file)
+        {
+            if (file == null || file.Length == 0)
+                return BadRequest("No audio file.");
+
+            using var stream = file.OpenReadStream();
+            string? text = await Article.TranscribeAsync(stream, file.FileName);
+            if (text == null)
+                return StatusCode(502, "Transcription failed.");
+
+            return Ok(new { text });
+        }
 
         // GET api/<ArticleController>/5
         [HttpGet("getbyid/{id}")]

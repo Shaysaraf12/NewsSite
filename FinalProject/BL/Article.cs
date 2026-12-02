@@ -84,14 +84,41 @@ namespace FinalProject.BL
 
 
 
+        // OpenAI key lives in appsettings.Secrets.json - on the server only, never in the browser or on GitHub
+        private static readonly string OpenAIKey = AppConfig.Settings["OpenAI:ApiKey"] ?? "";
+
+        // Voice search: sends the recorded audio to OpenAI Whisper and returns the text
+        public static async Task<string?> TranscribeAsync(Stream audio, string fileName)
+        {
+            if (string.IsNullOrWhiteSpace(OpenAIKey))
+                return null;
+
+            using var httpClient = new HttpClient();
+            httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", OpenAIKey);
+
+            using var form = new MultipartFormDataContent();
+            form.Add(new StreamContent(audio), "file", fileName);
+            form.Add(new StringContent("whisper-1"), "model");
+
+            var response = await httpClient.PostAsync("https://api.openai.com/v1/audio/transcriptions", form);
+            if (!response.IsSuccessStatusCode)
+            {
+                Console.WriteLine($"❌ OpenAI transcription error: {await response.Content.ReadAsStringAsync()}");
+                return null;
+            }
+
+            using var json = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
+            return json.RootElement.GetProperty("text").GetString();
+        }
+
         //Method for using ChatGpt Api
 
         public async Task<string> SummarizeAsync()
         {
             if (string.IsNullOrWhiteSpace(this.Content))
-                return "❌ Nothing to Summerise.";
+                return "❌ Nothing to summarize.";
 
-            string apiKey = ""; 
+            string apiKey = OpenAIKey; 
 
             if (string.IsNullOrWhiteSpace(apiKey))
                 return "🔒 No Api Key.";
@@ -101,7 +128,7 @@ namespace FinalProject.BL
 
             var requestBody = new
             {
-                model = "gpt-3.5-turbo",
+                model = "gpt-4o-mini",
                 messages = new[]
                 {
             new { role = "system", content = "Summarize the following article in one paragraph in clear English. Also provide a general opinion: does the article express a positive, negative, or neutral stance?" },
@@ -113,7 +140,10 @@ namespace FinalProject.BL
             var response = await httpClient.PostAsync("https://api.openai.com/v1/chat/completions", contentJson);
 
             if (!response.IsSuccessStatusCode)
-                return "❌ שגיאה בתקשורת עם OpenAI.";
+            {
+                Console.WriteLine($"❌ OpenAI summary error: {await response.Content.ReadAsStringAsync()}");
+                return "❌ Error communicating with OpenAI.";
+            }
 
             using var json = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
             string? result = json.RootElement
@@ -122,7 +152,7 @@ namespace FinalProject.BL
                  .GetProperty("content")
                  .GetString();
 
-            return result ?? "❌ לא התקבל סיכום מהשרת.";
+            return result ?? "❌ No summary was received from the server.";
 
         }
 

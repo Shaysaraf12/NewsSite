@@ -1,14 +1,16 @@
 ﻿//Articles Render
+
+
 $(document).ready(function () {                       
    
     $.ajax({
-        url: "https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/Article",
+        url: "https://localhost:7122/api/Article",
         method: "GET",
         success: function (articles) {
             displayArticles(articles);
         },
         error: function (xhr, status, error) {
-            console.error("שגיאה בקבלת כתבות:", error);
+            console.error("Error loading articles:", error);
         }
     });
     //Only Admin can see
@@ -32,7 +34,7 @@ $(document).ready(function () {
     
      //  Slider last news
     $.ajax({
-        url: "https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/Article",
+        url: "https://localhost:7122/api/Article",
         method: "GET",
         success: function (articles) {
             const shuffled = articles.sort(() => 0.5 - Math.random());
@@ -62,7 +64,7 @@ $(document).ready(function () {
                     <p class="source"><strong>Source:</strong> ${article.source.name}</p>
                     <p class="date"><strong>Date:</strong> ${new Date(article.publishedAt).toLocaleDateString()}</p>
                     <p class="description">${article.description || ""}</p>
-                    <a href="${article.url}" target="_blank">קרא את הכתבה המלאה</a>
+                    <a href="${article.url}" target="_blank">Read the full article</a>
                 </div>
             </div>
         `);
@@ -80,7 +82,7 @@ $(document).ready(function () {
         if (!query) return;
 
         $.ajax({
-            url: `https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/Article/search?query=${query}`,
+            url: `https://localhost:7122/api/Article/search?query=${query}`,
             method: "GET",
             success: displayArticles,
             error: function () {
@@ -100,7 +102,7 @@ $(document).ready(function () {
         }
 
         $.ajax({
-            url: `https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/Article/byDate/${from}/${to}`,
+            url: `https://localhost:7122/api/Article/byDate/${from}/${to}`,
             method: "GET",
             success: displayArticles,
             error: function () {
@@ -200,11 +202,11 @@ function displayArticles(articles) {
                     <h2>${article.title}</h2>
                     <p class="source"><strong>Source:</strong> ${article.source.name}</p>
                     <p>${article.description || ""}</p>
-                        <p class="date"><strong>Published at:</strong> ${new Date(article.publishedAt).toLocaleDateString('he-IL')}</p>
-
-                    <a href="${article.url}" target="_blank">לכתבה המלאה</a><br/>
+                        <p class="date"><strong>Published at:</strong> ${new Date(article.publishedAt).toLocaleDateString('en-GB')}</p>
+                    
+                    <a href="${article.url}" target="_blank">Read full article</a><br/>
                        <div class="article-actions-bar">
-                              <button class="save-article-btn" data-article-id="${article.id}">💾 שמור</button>
+                              <button class="save-article-btn" data-article-id="${article.id}">💾 Save</button>
 
                               <div>
                                 <button class="like-btn vote-btn" data-article-id="${article.id}">👍 Like</button>
@@ -217,15 +219,15 @@ function displayArticles(articles) {
                               </div>
 
                                <button class="share-btn">Share</button>
-                              <button class="toggle-comments-btn">💬 תגובות</button>
-                              <button class="summarize-btn" data-article-id="${article.id}">🧠 סכם לי</button>
-                              ${deleteButton};
+                              <button class="toggle-comments-btn">💬 Comments</button>
+                              <button class="summarize-btn" data-article-id="${article.id}">🧠 Summarize</button>
+                              ${deleteButton}
 
                             </div>
                         <div class="comments-section" style="display: none;">
                           <ul class="comment-list"></ul>
-                          <input type="text" class="comment-input" placeholder="כתוב תגובה..." />
-                          <button class="add-comment-btn">שלח תגובה</button>
+                          <input type="text" class="comment-input" placeholder="Write a comment..." />
+                          <button class="add-comment-btn">Send</button>
                         </div>
                 </div>
             </div>
@@ -258,7 +260,7 @@ $(document).on("click", ".share-btn", function () {
 // Confirm and share article
 $("#confirmShare").click(function () {
     const comment = $("#shareComment").val().trim();
-    const username = localStorage.getItem("username") || "אנונימי";
+    const username = localStorage.getItem("username") || "Anonymous";
 
     if (!currentArticleToShare) return;
 
@@ -281,7 +283,7 @@ function vote(articleId, rating) {
     }
 
     $.ajax({
-        url: "https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/ratings/vote",
+        url: "https://localhost:7122/api/ratings/vote",
         type: "POST",
         contentType: "application/json",
         data: JSON.stringify({ articleID: articleId, userID: userId, rating: rating }),
@@ -296,7 +298,7 @@ function vote(articleId, rating) {
 
 // Returns the number of like//dislike
 function loadStats(articleId) {
-    $.get(`https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/ratings/stats/${articleId}`, function (data) {
+    $.get(`https://localhost:7122/api/ratings/stats/${articleId}`, function (data) {
         $(`#likes-count-${articleId}`).text(data.likes);
         $(`#dislikes-count-${articleId}`).text(data.dislikes);
     });
@@ -324,7 +326,7 @@ $(document).on("click", ".save-article-btn", function () {
     }
 
     $.ajax({ 
-        url: "https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/SavedArticles/save",              
+        url: "https://localhost:7122/api/SavedArticles/save",              
         method: "POST",
         contentType: "application/json",
         data: JSON.stringify({ userId, articleId }),
@@ -345,7 +347,7 @@ $(document).on("click", ".delete-article-btn", function () {
     const id = button.data("article-id");
 
     $.ajax({
-        url: `https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/Article/${id}`,
+        url: `https://localhost:7122/api/Article/${id}`,
         method: "DELETE",
         success: function () {
             alert("Article Deleted");
@@ -363,13 +365,13 @@ $(document).on("click", ".delete-article-btn", function () {
 $(document).on('click', '.summarize-btn', async function () {
     const articleId = $(this).data('article-id');
     try {
-        const res = await fetch(`https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/Article/summarize/${articleId}`);
+        const res = await fetch(`https://localhost:7122/api/Article/summarize/${articleId}`);
 
         const data = await res.json();
         $('#summary-text').text(data.summary);
         $('#summary-modal').fadeIn();
     } catch (err) {
-        $('#summary-text').text("שגיאה בעת הסיכום");
+        $('#summary-text').text("Error while summarizing");
         $('#summary-modal').fadeIn();
     }
 });
@@ -398,15 +400,17 @@ async function handleVoiceSearch() {
 
             const formData = new FormData();
             formData.append("file", file);
-            formData.append("model", "whisper-1");
 
-            const response = await fetch("https://api.openai.com/v1/audio/transcriptions", {
+            // The server forwards the audio to OpenAI, so the API key is never exposed in the browser
+            const response = await fetch("https://localhost:7122/api/Article/transcribe", {
                 method: "POST",
-                headers: {
-                    "Authorization": ""
-                },
                 body: formData
             });
+
+            if (!response.ok) {
+                alert("Voice search failed.");
+                return;
+            }
 
             const data = await response.json();
             const transcript = data.text;
@@ -420,7 +424,7 @@ async function handleVoiceSearch() {
 
     } catch (err) {
         console.error("Voice search error:", err);
-        alert("בעיה בגישה למיקרופון או ב־API.");
+        alert("Problem accessing the microphone or the API.");
     }
 }
 

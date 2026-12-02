@@ -20,11 +20,8 @@ namespace FinalProject.DAL
 
         static DBservices()
         {
-            var config = new ConfigurationBuilder()
-                .AddJsonFile("appsettings.json")
-                .Build();
-
-            connectionString = config.GetConnectionString("myProjDB");
+            // Connection string lives in appsettings.Secrets.json (not uploaded to GitHub)
+            connectionString = AppConfig.Settings.GetConnectionString("myProjDB");
         }
 
         // Adds article parameters to the SQL command, handling nulls with DBNull.
@@ -436,13 +433,56 @@ namespace FinalProject.DAL
 
         public static List<Article> GetDeletedArticles()
         {
-            SqlCommand command = new SqlCommand(@"
-        SELECT A.*, S.Name AS sourceName 
-        FROM Article A 
-        JOIN Source S ON A.SourceId = S.Id 
-        WHERE A.DeletedAt IS NOT NULL
-             ");
-            return ReadArticles(command);
+                SqlCommand command = new SqlCommand(@"
+            SELECT A.*, S.Name AS sourceName 
+            FROM Article A 
+            JOIN Source S ON A.SourceId = S.Id 
+            WHERE A.DeletedAt IS NOT NULL
+                 ");
+                return ReadArticles(command);
+        }
+
+        // Returns true if an article with this link is already in the database.
+        public static bool ArticleUrlExists(string url)
+        {
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                SqlCommand cmd = new SqlCommand("SELECT CASE WHEN EXISTS (SELECT 1 FROM Article WHERE Url = @Url) THEN 1 ELSE 0 END", con);
+                cmd.Parameters.AddWithValue("@Url", url);
+
+                con.Open();
+                return (int)cmd.ExecuteScalar() == 1;
+            }
+        }
+
+        // Permanently deletes articles published before the cutoff (and their votes).
+        // Articles that appear in SavedArticles are kept, so users' "My Articles" never breaks.
+        // Returns the number of deleted articles.
+        public static int DeleteArticlesOlderThan(DateTime cutoff)
+        {
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                SqlCommand cmd = new SqlCommand(@"
+                    SET XACT_ABORT ON;
+                    BEGIN TRAN;
+
+                    DELETE V FROM ArticleVotes V
+                    JOIN Article A ON A.Id = V.ArticleID
+                    WHERE A.PublishedAt < @Cutoff
+                      AND NOT EXISTS (SELECT 1 FROM SavedArticles S WHERE S.ArticleId = A.Id);
+
+                    DELETE A FROM Article A
+                    WHERE A.PublishedAt < @Cutoff
+                      AND NOT EXISTS (SELECT 1 FROM SavedArticles S WHERE S.ArticleId = A.Id);
+
+                    DECLARE @Deleted INT = @@ROWCOUNT;
+                    COMMIT;
+                    SELECT @Deleted;", con);
+                cmd.Parameters.AddWithValue("@Cutoff", cutoff);
+
+                con.Open();
+                return (int)cmd.ExecuteScalar();
+            }
         }
 
         // Restores a soft-deleted article by clearing its DeletedAt field.

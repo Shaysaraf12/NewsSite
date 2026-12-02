@@ -13,7 +13,7 @@ $(document).ready(function () {
             return;
         }
 
-        // 1. שלוף את רשימת החסומים
+        // 1. load block list
         db.collection("Blocked")
             .doc(myUserId)
             .collection("Users")
@@ -21,7 +21,7 @@ $(document).ready(function () {
             .then(blockedSnapshot => {
                 const blockedIds = blockedSnapshot.docs.map(doc => doc.id);
 
-                // 2. טען את השיתופים
+                // 2. load shares
                 db.collection("SharedArticles")
                     .orderBy("createdAt", "desc")
                     .get()
@@ -29,28 +29,28 @@ $(document).ready(function () {
                         snapshot.forEach(doc => {
                             const data = doc.data();
 
-                            // 3. אם המשתמש שחסמתי שיתף – דלג
+                            // 3. if he blocked continue
                             if (blockedIds.includes(data.userId)) return;
 
                             const card = `
                             <div class="shared-card" data-share-id="${doc.id}" data-shared-user-id="${data.userId}">
-                            <div class="shared-by">${data.sharedBy} כתב:</div>
+                            <div class="shared-by">${data.sharedBy} wrote:</div>
                             <div class="comment">"${data.comment}"</div>
                             <h3>${data.title}</h3>
                             <p>${data.description}</p>
-                            ${data.image ? `<img src="${data.image}" alt="תמונה">` : ""}
+                            ${data.image ? `<img src="${data.image}" alt="Image">` : ""}
                             <br/>
-                            <a href="${data.url}" target="_blank">📖 קרא את הכתבה</a>
+                            <a href="${data.url}" target="_blank">📖 Read the article</a>
                             <br/><br/>
-                            <button class="report-btn">⚠ דווח</button>
-                            ${data.userId === myUserId ? `<button class="delete-share-btn green-btn">🗑️ מחק</button>` : ""}
+                            <button class="report-btn">⚠ Report</button>
+                            ${data.userId === myUserId ? `<button class="delete-share-btn green-btn">🗑️ Delete</button>` : ""}
 
-                            <button class="block-user-btn">🚫 חסום</button>
-                              <button class="toggle-comments-btn">💬 תגובות</button>
+                            <button class="block-user-btn">🚫 Block</button>
+                              <button class="toggle-comments-btn">💬 Comments</button>
                                  <div class="comments-section" style="display: none;">
                                   <ul class="comment-list"></ul>
-                                  <input type="text" class="comment-input" placeholder="כתוב תגובה..." />
-                                <button class="add-shared-comment-btn">שלח תגובה</button>
+                                  <input type="text" class="comment-input" placeholder="Write a comment..." />
+                                <button class="add-shared-comment-btn">Send</button>
                                 </div>
                           </div>
                         `;
@@ -59,11 +59,11 @@ $(document).ready(function () {
                         });
                     })
                     .catch(err => {
-                        console.error("שגיאה בטעינת שיתופים", err);
+                        console.error("Error loading shares", err);
                     });
             })
             .catch(err => {
-                console.error("שגיאה בטעינת חסומים", err);
+                console.error("Error loading blocked users", err);
             });
     
 
@@ -91,7 +91,7 @@ $(".close-report-modal").click(function () {
 $("#submitReport").click(function () {
     const reason = $("#reportReason").val().trim();
     if (!reason) {
-        alert("נא למלא סיבת דיווח.");
+        alert("Please enter a reason for the report.");
         return;
     }
 
@@ -99,11 +99,11 @@ $("#submitReport").click(function () {
         reported: true,
         reportReason: reason
     }).then(() => {
-        alert("הדיווח נשלח, תודה!");
+        alert("Report sent, thank you!");
         $("#reportModal").fadeOut();
     }).catch(err => {
-        console.error("שגיאה בשליחת הדיווח", err);
-        alert("שגיאה בשליחת הדיווח.");
+        console.error("Error sending report", err);
+        alert("Error sending report.");
     });
 });
 
@@ -114,14 +114,14 @@ $(document).on("click", ".block-user-btn", function () {
     const myUserId = localStorage.getItem("userId");
     const card = $(this).closest(".shared-card");
     const sharedUserId = card.data("shared-user-id");
-    const sharedUserName = card.find(".shared-by").text().replace(" כתב:", "").trim();
+    const sharedUserName = card.find(".shared-by").text().replace(" wrote:", "").trim();
 
     if (!myUserId || !sharedUserId) {
-        alert("משהו השתבש בזיהוי המשתמש");
+        alert("Something went wrong identifying the user");
         return;
     }
 
-    const confirmBlock = confirm(`האם אתה בטוח שברצונך לחסום את ${sharedUserName}?`);
+    const confirmBlock = confirm(`Are you sure you want to block ${sharedUserName}?`);
     if (!confirmBlock) return;
 
     db.collection("Blocked")
@@ -135,7 +135,7 @@ $(document).on("click", ".block-user-btn", function () {
 
         .then(() => {
             alert(`${sharedUserName} added to block list`);
-            // אין צורך להסיר את הפוסט מהמסך – ייעלם בטעינה הבאה
+            
         })
         .catch(err => {
             console.error("Error blocking user:", err);
@@ -152,17 +152,17 @@ $(document).on("click", ".toggle-comments-btn", function () {
 
     if (section.is(":visible")) {
         section.slideUp();
-        $(this).text("💬 תגובות");
+        $(this).text("💬 Comments");
     } else {
         loadSharedComments(shareId, list);
         section.slideDown();
-        $(this).text("⬆️ סגור תגובות");
+        $(this).text("⬆️ Hide Comments");
     }
 });
 
 // add comment
 $(document).on("click", ".add-shared-comment-btn", function () {
-    const username = localStorage.getItem("username") || "אנונימי";
+    const username = localStorage.getItem("username") || "Anonymous";
     const card = $(this).closest(".shared-card");
     const shareId = card.data("share-id");
     const input = card.find(".comment-input");
@@ -183,7 +183,7 @@ $(document).on("click", ".add-shared-comment-btn", function () {
             loadSharedComments(shareId, card.find(".comment-list"));
         })
         .catch(err => {
-            console.error("שגיאה בהוספת תגובה לשיתוף", err);
+            console.error("Error adding comment to share", err);
         });
 });
 
@@ -200,14 +200,14 @@ function loadSharedComments(shareId, container) {
             let html = "";
             snapshot.forEach(doc => {
                 const data = doc.data();
-                const name = data.username || "אנונימי";
+                const name = data.username || "Anonymous";
                 const isOwner = name === currentUser;
 
                 html += `<li data-comment-id="${doc.id}" data-share-id="${shareId}">
                     <strong>${name}:</strong> ${data.content}`;
 
                 if (isOwner) {
-                    html += ` <button class="delete-comment-btn" title="מחק תגובה">🗑️</button>`;
+                    html += ` <button class="delete-shared-comment-btn" title="Delete comment">🗑️</button>`;
                 }
 
                 html += `</li>`;
@@ -216,12 +216,13 @@ function loadSharedComments(shareId, container) {
         });
 }
 
-//delete comment by userid
 
-$(document).on("click", ".delete-comment-btn", function () {
+
+//delete comment by userid
+$(document).on("click", ".delete-shared-comment-btn", function () {
     const li = $(this).closest("li");
-    const commentId = li.data("comment-id").toString();
-    const shareId = li.data("share-id").toString();
+    const commentId = li.data("comment-id");
+    const shareId = li.data("share-id");
 
     const confirmDelete = confirm("are you sure you want to delete?");
     if (!confirmDelete) return;
@@ -232,13 +233,15 @@ $(document).on("click", ".delete-comment-btn", function () {
         .doc(commentId)
         .delete()
         .then(() => {
-            loadSharedComments(shareId, li.closest(".comment-list"));
+            loadSharedComments(shareId, li.closest(".comments-section").find(".comment-list"));
         })
         .catch(err => {
-            console.error("שגיאה במחיקת תגובה", err);
-            alert("שגיאה במחיקת תגובה");
+            console.error("Error deleting comment", err);
+            alert("Error deleting comment");
         });
 });
+
+
 
 // share deleted
 $(document).on("click", ".delete-share-btn", function () {

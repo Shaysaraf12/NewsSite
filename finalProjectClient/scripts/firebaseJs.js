@@ -48,7 +48,7 @@ $(document).on("click", ".add-comment-btn", function () {
             .then(snapshot => {
                 snapshot.forEach(friendDoc => {
                     const friendId = friendDoc.id;
-                    const message = `${username} הגיב על הפוסט: ${articleTitle}`;
+                    const message = `${username} commented on the post: ${articleTitle}`;
 
                     db.collection("Notifications")
                         .doc(friendId.toString())
@@ -76,7 +76,7 @@ function loadComments(articleId, container) {
                 let html = "";
                 snapshot.forEach(doc => {
                     const data = doc.data();
-                    const name = data.username || "אנונימי";
+                    const name = data.username || "Anonymous";
                     const likes = data.likes || 0;
                     const dislikes = data.dislikes || 0;
                     const isOwner = name === currentUser;
@@ -90,7 +90,7 @@ function loadComments(articleId, container) {
                             <span class="comment-dislikes-count">${dislikes}</span>`;
 
                     if (isOwner) {
-                        html += ` <button class="delete-comment-btn" title="מחק תגובה">🗑️</button>`;
+                        html += ` <button class="delete-comment-btn" title="Delete comment">🗑️</button>`;
                     }
 
                     html += `</li>`;
@@ -98,7 +98,7 @@ function loadComments(articleId, container) {
                 container.html(html);
             });
     } catch (err) {
-        console.error("שגיאה בטעינת תגובות לכתבה:", articleId, err);
+        console.error("Error loading comments for article:", articleId, err);
     }
 }
 
@@ -109,7 +109,7 @@ $(document).on("click", ".delete-comment-btn", function () {
     const commentId = li.data("comment-id").toString();
     const articleId = li.data("article-id").toString();
 
-    const confirmDelete = confirm("האם אתה בטוח שברצונך למחוק את התגובה?");
+    const confirmDelete = confirm("Are you sure you want to delete this comment?");
     if (!confirmDelete) return;
 
     db.collection("Articles")
@@ -121,62 +121,124 @@ $(document).on("click", ".delete-comment-btn", function () {
             loadComments(articleId, li.closest(".comment-list"));
         })
         .catch(err => {
-            console.error("שגיאה במחיקת תגובה", err);
-            alert("שגיאה במחיקת תגובה");
+            console.error("Error deleting comment", err);
+            alert("Error deleting comment");
         });
 });
 
 
 //like comment button
-function likeComment(articleId, commentId) {                        
-    const commentRef = db
+function likeComment(articleId, commentId) {
+    const userId = localStorage.getItem("userId");
+    const likeRef = db
         .collection("Articles")
-        .doc(articleId.toString())
+        .doc(articleId)
         .collection("Comments")
-        .doc(commentId.toString());
+        .doc(commentId)
+        .collection("Likes")
+        .doc(userId);
 
-    return commentRef.update({
-        likes: firebase.firestore.FieldValue.increment(1)
+    return likeRef.get().then(doc => {
+        if (doc.exists) {
+            // כבר עשה לייק
+            return Promise.reject("You already liked this comment.");
+        } else {
+            // מוסיף לייק וסופר
+            const commentRef = db
+                .collection("Articles")
+                .doc(articleId)
+                .collection("Comments")
+                .doc(commentId);
+
+            return db.runTransaction(async (transaction) => {
+                transaction.set(likeRef, { likedAt: firebase.firestore.FieldValue.serverTimestamp() });
+                transaction.update(commentRef, {
+                    likes: firebase.firestore.FieldValue.increment(1)
+                });
+            });
+        }
     });
 }
+
 
 //dislike comment button
 
-function dislikeComment(articleId, commentId) {                  
-    const commentRef = db
+function dislikeComment(articleId, commentId) {
+    const userId = localStorage.getItem("userId");
+    const dislikeRef = db
         .collection("Articles")
-        .doc(articleId.toString())
+        .doc(articleId)
         .collection("Comments")
-        .doc(commentId.toString());
+        .doc(commentId)
+        .collection("Dislikes")
+        .doc(userId);
 
-    return commentRef.update({
-        dislikes: firebase.firestore.FieldValue.increment(1)
+    return dislikeRef.get().then(doc => {
+        if (doc.exists) {
+            return Promise.reject("You already disliked this comment.");
+        } else {
+            const commentRef = db
+                .collection("Articles")
+                .doc(articleId)
+                .collection("Comments")
+                .doc(commentId);
+
+            return db.runTransaction(async (transaction) => {
+                transaction.set(dislikeRef, { dislikedAt: firebase.firestore.FieldValue.serverTimestamp() });
+                transaction.update(commentRef, {
+                    dislikes: firebase.firestore.FieldValue.increment(1)
+                });
+            });
+        }
     });
 }
 
+
+
 //click like button
-$(document).on("click", ".like-comment-btn", function () {             
+$(document).on("click", ".like-comment-btn", function () {
     const li = $(this).closest("li");
+    const btn = $(this);
     const commentId = li.data("comment-id").toString();
     const articleId = li.data("article-id").toString();
 
-    likeComment(articleId, commentId).then(() => {
-        const span = li.find(".comment-likes-count");
-        span.text(parseInt(span.text()) + 1);
-    });
+    likeComment(articleId, commentId)
+        .then(() => {
+            const span = li.find(".comment-likes-count");
+            span.text(parseInt(span.text()) + 1);
+
+            // נטרול הכפתור + שינוי צבע
+            btn.prop("disabled", true).css("opacity", 0.5);
+        })
+        .catch(err => {
+            console.warn("Like failed:", err);
+            alert("You already liked this comment.");
+            btn.prop("disabled", true).css("opacity", 0.5);
+        });
 });
 
 
+
+
 //click dislike button
-$(document).on("click", ".dislike-comment-btn", function () {             
+$(document).on("click", ".dislike-comment-btn", function () {
     const li = $(this).closest("li");
+    const btn = $(this);
     const commentId = li.data("comment-id").toString();
     const articleId = li.data("article-id").toString();
 
-    dislikeComment(articleId, commentId).then(() => {
-        const span = li.find(".comment-dislikes-count");
-        span.text(parseInt(span.text()) + 1);
-    });
+    dislikeComment(articleId, commentId)
+        .then(() => {
+            const span = li.find(".comment-dislikes-count");
+            span.text(parseInt(span.text()) + 1);
+
+            btn.prop("disabled", true).css("opacity", 0.5);
+        })
+        .catch(err => {
+            console.warn("Dislike failed:", err);
+            alert("You already disliked this comment.");
+            btn.prop("disabled", true).css("opacity", 0.5);
+        });
 });
 
 
@@ -191,11 +253,11 @@ $(document).on("click", ".toggle-comments-btn", function () {
 
     if (section.is(":visible")) {
         section.slideUp();
-        $(this).text("💬 תגובות");
+        $(this).text("💬 Comments");
     } else {
         loadComments(articleId, list);
         section.slideDown();
-        $(this).text("⬆️ סגור תגובות");
+        $(this).text("⬆️ Hide Comments");
     }
 });
 

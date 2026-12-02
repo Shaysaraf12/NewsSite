@@ -33,12 +33,12 @@
     <!--Pull Count-->
     <h3>Today's Logins: <span id="login-count">Loading...</span></h3>
 
-    <button onclick="getPullCount()">📊 כמות משיכות</button>
+    <button onclick="getPullCount()">📊 Pull Count</button>
 
     <p id="pull-count-result"></p>
 
     <!--Add article!!-->
-    <button id="add-article-btn">➕ הוסף כתבה</button>
+    <button id="add-article-btn">➕ Add Article</button>
     <div id="add-article-modal" style="display:none;">
         <h3>Add New Article</h3>
         <form id="addArticleForm">
@@ -86,8 +86,8 @@
 
 
      <!--Report and Restore Articles-->
-    <button id="loadReportsBtn"> דיווחים</button>
-    <button id="show-deleted-btn">שחזר כתבות שנמחקו</button>
+    <button id="loadReportsBtn"> Reports</button>
+    <button id="show-deleted-btn">Restore Deleted Articles</button>
     <div id="deleted-articles-container"></div>
 
     <div id="reportsTableContainer" style="margin-top: 20px;"></div>
@@ -95,14 +95,14 @@
 
     <!--Article Saved Count-->
     <h3 style="text-align: center; margin-top: 40px;">
-        סך כל הכתבות שנשמרו היום: <span id="totalCount">0</span>
+        Total articles saved today: <span id="totalCount">0</span>
     </h3>
 
     <table id="articlesTable">
         <thead>
             <tr>
-                <th>שם כתבה</th>
-                <th>כמות שמירות</th>
+                <th>Article Title</th>
+                <th>Times Saved</th>
             </tr>
         </thead>
         <tbody id="articlesTableBody">

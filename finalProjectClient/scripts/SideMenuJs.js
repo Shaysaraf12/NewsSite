@@ -45,7 +45,7 @@ $("#searchFriendBtn").click(function () {
     if (!input) return;
 
     $.ajax({
-        url: "https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/User",
+        url: "https://localhost:7122/api/User",
         method: "GET",
         success: function (users) {
             const inputLower = input.toLowerCase();

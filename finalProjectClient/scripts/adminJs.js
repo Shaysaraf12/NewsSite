@@ -2,7 +2,7 @@
 // Fetch users
 
 $(document).ready(function () {
-    $.get("https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/User", function (users) { 
+    $.get("https://localhost:7122/api/User", function (users) { 
         users.forEach(user => {
             const statusText = user.isActive ? "Active" : "Deactive";
 
@@ -23,9 +23,7 @@ $(document).ready(function () {
             $("#usersTableBody").append(row);
         });
     });
-
-    //article saved count
-    $.get("https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/SavedArticles/admin/saved-today", function (data) { 
+    $.get("https://localhost:7122/api/SavedArticles/admin/saved-today", function (data) { // כמות כתבות שנשמרו היום
 
         $("#totalCount").text(data.total);
 
@@ -45,12 +43,12 @@ $(document).ready(function () {
      // Shows deleted articles
 
     $("#show-deleted-btn").on("click", function () {
-        $.get("https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/Article/deleted", function (articles) {
+        $.get("https://localhost:7122/api/Article/deleted", function (articles) {
             const container = $("#deleted-articles-container");
             container.empty();
 
             if (articles.length === 0) {
-                container.append("<p>אין כתבות שנמחקו.</p>");
+                container.append("<p>No deleted articles.</p>");
                 return;
             }
 
@@ -58,13 +56,13 @@ $(document).ready(function () {
                 const card = $(`
                 <div class="article-card" data-id="${article.id}">
                     <h3>${article.title}</h3>
-                    <button class="restore-btn">שחזר</button>
+                    <button class="restore-btn">Restore</button>
                 </div>
             `);
                 container.append(card);
             });
         }).fail(function (xhr, status, error) {
-            console.error("שגיאה בבקשה לשרת:", status, error);
+            console.error("Server request error:", status, error);
         });
     });
 
@@ -74,7 +72,7 @@ $(document).ready(function () {
         const articleId = $(this).closest(".article-card").data("id");
 
         $.ajax({
-            url: `https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/Article/restore/${articleId}`,
+            url: `https://localhost:7122/api/Article/restore/${articleId}`,
             type: "PUT",
             success: function () {
                 alert(" The article has been restored.!");
@@ -115,7 +113,7 @@ $(document).ready(function () {
         };
 
         $.ajax({
-            url: "https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/Article",
+            url: "https://localhost:7122/api/Article",
             type: "POST",
             contentType: "application/json",
             data: JSON.stringify(article),
@@ -138,10 +136,10 @@ $(document).ready(function () {
 
 
 
-// update status
+// עדכון סטאטוס למשתמש
 function toggleUser(id, newStatus, username, email, password) { 
     $.ajax({
-        url: "https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/User/" + id + "/status",
+        url: "https://localhost:7122/api/User/" + id + "/status",
         type: "PUT",
         contentType: "application/json",
         data: JSON.stringify({
@@ -160,23 +158,23 @@ function toggleUser(id, newStatus, username, email, password) {
         }
     });
 }
-// login log day
-$.get("https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/User/logins/today", function (count) {  
+// כמות כניסות יומית
+$.get("https://localhost:7122/api/User/logins/today", function (count) {  
     $("#login-count").text(count);
 });
 
-// news pull count
+// כמות משיכות 
 function getPullCount() {
-    $.get("https://proj.ruppin.ac.il/cgroup23/test2/tar1/api/Article/pull-count", function (data) { 
-        $("#pull-count-result").text("✅ כמות משיכות: " + data);
+    $.get("https://localhost:7122/api/Article/pull-count", function (data) { 
+        $("#pull-count-result").text("✅ Pull count: " + data);
     }).fail(function () {
-        $("#pull-count-result").text("❌ שגיאה בקבלת הנתון.");
+        $("#pull-count-result").text("❌ Error loading data.");
     });
 }
 
 
 
-// report button and reason
+// כפתור דיווחים הצגת הדיווח וסיבה
 
 $("#loadReportsBtn").click(function () {
     db.collection("SharedArticles")
@@ -184,7 +182,7 @@ $("#loadReportsBtn").click(function () {
         .get()
         .then(snapshot => {
             if (snapshot.empty) {
-                $("#reportsTableContainer").html("<p>אין דיווחים כרגע.</p>");
+                $("#reportsTableContainer").html("<p>No reports at the moment.</p>");
                 return;
             }
 
@@ -192,10 +190,10 @@ $("#loadReportsBtn").click(function () {
         <table border="1" cellpadding="10">
           <thead>
             <tr>
-              <th>שם משתמש</th>
-              <th>כותרת</th>
-              <th>סיבת דיווח</th>
-              <th>סטטוס</th>
+              <th>Username</th>
+              <th>Title</th>
+              <th>Report Reason</th>
+              <th>Status</th>
             </tr>
           </thead>
           <tbody>
@@ -203,7 +201,7 @@ $("#loadReportsBtn").click(function () {
 
             snapshot.forEach(doc => {
                 const data = doc.data();
-                const status = data.reportHandled ? "✅ טופל" : "❌ לא טופל";
+                const status = data.reportHandled ? "✅ Handled" : "❌ Not handled";
                 table += `
           <tr data-id="${doc.id}">
             <td>${data.sharedBy}</td>
@@ -220,11 +218,11 @@ $("#loadReportsBtn").click(function () {
             $("#reportsTableContainer").html(table);
         })
         .catch(err => {
-            console.error("שגיאה בטעינת דיווחים", err);
+            console.error("Error loading reports", err);
         });
 });
 
-//update staus -active//deactive
+//שנה את המצב מטופל ללא טופל 
 $(document).on("click", ".toggle-status-btn", function () {
     const row = $(this).closest("tr");
     const docId = row.data("id");
@@ -236,7 +234,7 @@ $(document).on("click", ".toggle-status-btn", function () {
     db.collection("SharedArticles").doc(docId).update({
         reportHandled: newStatus
     }).then(() => {
-        button.text(newStatus ? "✅ טופל" : "❌ לא טופל");
+        button.text(newStatus ? "✅ Handled" : "❌ Not handled");
 
         if (newStatus) {
             button.addClass("handled");
@@ -244,8 +242,8 @@ $(document).on("click", ".toggle-status-btn", function () {
             button.removeClass("handled");
         }
     }).catch(err => {
-        console.error("שגיאה בעדכון סטטוס דיווח", err);
-        alert("שגיאה בעדכון");
+        console.error("Error updating report status", err);
+        alert("Update failed");
     });
 });
 
