@@ -120,6 +120,7 @@ h1 {
     /* Inside the actions bar: same alignment as the other buttons */
     .article-actions-bar .delete-article-btn {
         margin-top: 0;
+        margin-right: auto; /* sit right next to Summarize instead of being pushed to the far right */
     }
 
 /* תפריט עליון */

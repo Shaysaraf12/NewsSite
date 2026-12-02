@@ -3,7 +3,7 @@
 NewsSocial is a news website built with C# and .NET that simulates a social media experience.
 Users can read the latest news, like, comment, share posts, add friends, and get AI-generated summaries of articles.
 
-![screenshot](./screenshot3.png)
+![screenshot](./screenshot.png)
 
 ## Features
 
